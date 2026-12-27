@@ -23,7 +23,7 @@ section in a comment or in the finding message.
 
 1. Keep changes focused; one topic per pull request.
 2. Add an entry under `## [Unreleased]` in `CHANGELOG.md`.
-3. CI (rustfmt, clippy, tests on Linux/macOS/Windows, MSRV, gitleaks) must
+3. CI (rustfmt, clippy, tests on Linux/Windows, MSRV, gitleaks) must
    pass before merging.
 
 By contributing you agree that your work is dual-licensed under MIT OR

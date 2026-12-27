@@ -158,7 +158,7 @@ Every finding has a stable `code` and a severity (`error`, `warning`,
 | `mx-none-covered` | error | No MX host is covered at all |
 | `mx-pattern-unused` | info | Pattern matches no current MX |
 | `mx-missing` | warning | No MX records: implicit MX on the domain itself |
-| `null-mx` | info | RFC 7505 null MX: no mail accepted |
+| `null-mx` | info | RFC 7505 null MX: no mail accepted (missing MTA-STS and TLS-RPT records are then only infos) |
 | `mx-lookup-failed`, `domain-not-found` | error | MX lookup failed / NXDOMAIN |
 | `tlsrpt-missing` | warning | No `v=TLSRPTv1` record |
 | `tlsrpt-invalid`, `tlsrpt-multiple`, `tlsrpt-version-case` | error | Broken TLS-RPT record |

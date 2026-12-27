@@ -37,7 +37,10 @@ fn help_and_version() {
 fn usage_errors_exit_with_2() {
     assert_eq!(run(&[]).status.code(), Some(2));
     assert_eq!(run(&["--mx", "mx.example.com"]).status.code(), Some(2));
-    assert_eq!(run(&["example.com", "--timeout", "0"]).status.code(), Some(2));
+    assert_eq!(
+        run(&["example.com", "--timeout", "0"]).status.code(),
+        Some(2)
+    );
     let output = run(&["not a domain"]);
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr).contains("invalid domain name"));

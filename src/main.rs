@@ -7,8 +7,8 @@ use std::time::Duration;
 use clap::Parser;
 
 use mtasts_check::{
-    check, lint_policy, normalize_domain, render_text, Backends, HickoryDns, ReqwestFetcher, RustlsSmtpProber,
-    Severity, SmtpProber,
+    check, lint_policy, normalize_domain, render_text, Backends, HickoryDns, ReqwestFetcher,
+    RustlsSmtpProber, Severity, SmtpProber,
 };
 
 /// Exit status when findings fail the check.
@@ -26,7 +26,10 @@ const EXIT_FAILURE: u8 = 3;
 #[command(version, about, long_about)]
 struct Cli {
     /// The policy domain, for example example.com.
-    #[arg(required_unless_present = "lint_policy", conflicts_with = "lint_policy")]
+    #[arg(
+        required_unless_present = "lint_policy",
+        conflicts_with = "lint_policy"
+    )]
     domain: Option<String>,
 
     /// Print the report as JSON.
@@ -125,8 +128,12 @@ fn lint(cli: &Cli, path: &Path) -> Result<Option<Severity>, (u8, String)> {
         std::fs::read(path).map(|content| bytes = content)
     };
     read.map_err(|e| (EXIT_FAILURE, format!("cannot read {}: {e}", path.display())))?;
-    let text = String::from_utf8(bytes)
-        .map_err(|_| (EXIT_FINDINGS, format!("{} is not valid UTF-8 text", path.display())))?;
+    let text = String::from_utf8(bytes).map_err(|_| {
+        (
+            EXIT_FINDINGS,
+            format!("{} is not valid UTF-8 text", path.display()),
+        )
+    })?;
     let hosts: Vec<&str> = cli.mx.iter().map(String::as_str).collect();
     let report = lint_policy(&text, &hosts);
     if cli.json {
@@ -134,14 +141,22 @@ fn lint(cli: &Cli, path: &Path) -> Result<Option<Severity>, (u8, String)> {
             .map_err(|e| (EXIT_FAILURE, format!("cannot encode JSON: {e}")))?;
         println!("{json}");
     } else {
-        println!("Policy file {}: {}", path.display(), report.status.to_ascii_uppercase());
+        println!(
+            "Policy file {}: {}",
+            path.display(),
+            report.status.to_ascii_uppercase()
+        );
         if let Some(policy) = &report.policy {
             let patterns: Vec<String> = policy.mx.iter().map(ToString::to_string).collect();
             println!(
                 "  mode: {}, max_age: {}, mx: {}",
                 policy.mode,
                 policy.max_age,
-                if patterns.is_empty() { "(none)".to_string() } else { patterns.join(", ") }
+                if patterns.is_empty() {
+                    "(none)".to_string()
+                } else {
+                    patterns.join(", ")
+                }
             );
         }
         for finding in &report.findings {

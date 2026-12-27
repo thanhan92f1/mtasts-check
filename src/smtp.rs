@@ -87,6 +87,11 @@ mod system {
         pub fn new(timeout: Duration, ehlo_name: &str) -> Result<Self, String> {
             let mut roots = RootCertStore::empty();
             roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+            // ring is used instead of aws-lc-rs to keep the static musl and Windows
+            // builds simple. Recent rustls marks it deprecated because it lacks
+            // post-quantum key exchange, which does not matter for validating a
+            // certificate chain.
+            #[allow(deprecated)]
             let provider = Arc::new(rustls::crypto::ring::default_provider());
             let config = ClientConfig::builder_with_provider(provider)
                 .with_safe_default_protocol_versions()
@@ -115,7 +120,9 @@ mod system {
         }
 
         fn run(&self, host: &str) -> Result<(String, String), (SmtpStage, String)> {
-            use super::SmtpStage::{Certificate, Connect, Ehlo, Greeting, Handshake, Starttls, StarttlsNotOffered};
+            use super::SmtpStage::{
+                Certificate, Connect, Ehlo, Greeting, Handshake, Starttls, StarttlsNotOffered,
+            };
 
             let mut tcp = self.connect(host).map_err(|m| (Connect, m))?;
             let timeouts = tcp
@@ -125,10 +132,14 @@ mod system {
 
             let (code, lines) = read_reply(&mut tcp).map_err(|e| (Greeting, e.to_string()))?;
             if code != 220 {
-                return Err((Greeting, format!("unexpected greeting: {code} {}", lines.join(" "))));
+                return Err((
+                    Greeting,
+                    format!("unexpected greeting: {code} {}", lines.join(" ")),
+                ));
             }
 
-            command(&mut tcp, &format!("EHLO {}", self.ehlo_name)).map_err(|e| (Ehlo, e.to_string()))?;
+            command(&mut tcp, &format!("EHLO {}", self.ehlo_name))
+                .map_err(|e| (Ehlo, e.to_string()))?;
             let (code, lines) = read_reply(&mut tcp).map_err(|e| (Ehlo, e.to_string()))?;
             if code != 250 {
                 return Err((Ehlo, format!("EHLO rejected: {code} {}", lines.join(" "))));
@@ -148,7 +159,10 @@ mod system {
             command(&mut tcp, "STARTTLS").map_err(|e| (Starttls, e.to_string()))?;
             let (code, lines) = read_reply(&mut tcp).map_err(|e| (Starttls, e.to_string()))?;
             if code != 220 {
-                return Err((Starttls, format!("STARTTLS rejected: {code} {}", lines.join(" "))));
+                return Err((
+                    Starttls,
+                    format!("STARTTLS rejected: {code} {}", lines.join(" ")),
+                ));
             }
 
             let name = ServerName::try_from(host.to_string())
@@ -167,7 +181,11 @@ mod system {
                         .get_ref()
                         .and_then(|inner| inner.downcast_ref::<rustls::Error>())
                         .is_some_and(|e| matches!(e, rustls::Error::InvalidCertificate(_)));
-                    let stage = if is_certificate { Certificate } else { Handshake };
+                    let stage = if is_certificate {
+                        Certificate
+                    } else {
+                        Handshake
+                    };
                     return Err((stage, error.to_string()));
                 }
             }
@@ -268,7 +286,10 @@ mod system {
                 b"250-mx.example.com Hello\r\n250-SIZE 1000\r\n250-starttls\r\n250 8BITMIME\r\n";
             let (code, lines) = read_reply(&mut input).unwrap();
             assert_eq!(code, 250);
-            assert_eq!(lines, ["mx.example.com Hello", "SIZE 1000", "starttls", "8BITMIME"]);
+            assert_eq!(
+                lines,
+                ["mx.example.com Hello", "SIZE 1000", "starttls", "8BITMIME"]
+            );
         }
 
         #[test]
@@ -282,7 +303,10 @@ mod system {
             let mut input: &[u8] = b"HTTP/1.1 400 Bad Request\r\n";
             assert!(read_reply(&mut input).is_err());
             let mut input: &[u8] = b"250-partial\r\n";
-            assert_eq!(read_reply(&mut input).unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
+            assert_eq!(
+                read_reply(&mut input).unwrap_err().kind(),
+                io::ErrorKind::UnexpectedEof
+            );
             let long = vec![b'2'; MAX_LINE + 10];
             assert!(read_reply(&mut long.as_slice()).is_err());
         }

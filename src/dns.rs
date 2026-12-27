@@ -128,7 +128,11 @@ mod system {
                 .runtime
                 .block_on(self.resolver.lookup(fqdn, record_type))
             {
-                Ok(lookup) => Ok(lookup.records().iter().filter_map(|r| pick(r.data())).collect()),
+                Ok(lookup) => Ok(lookup
+                    .records()
+                    .iter()
+                    .filter_map(|r| pick(r.data()))
+                    .collect()),
                 Err(error) => convert_error(&error),
             }
         }

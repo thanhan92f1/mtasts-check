@@ -27,7 +27,10 @@ impl MockDns {
             "_smtp._tls.example.com",
             &["v=TLSRPTv1; rua=mailto:tlsrpt@example.com"],
         );
-        dns.set_mx("example.com", &[(10, "mx1.example.com."), (20, "MX2.example.com")]);
+        dns.set_mx(
+            "example.com",
+            &[(10, "mx1.example.com."), (20, "MX2.example.com")],
+        );
         dns
     }
 
@@ -54,11 +57,17 @@ impl MockDns {
 
 impl Dns for MockDns {
     fn txt(&self, name: &str) -> Result<Vec<String>, DnsError> {
-        self.txt.get(name).cloned().unwrap_or(Err(DnsError::NxDomain))
+        self.txt
+            .get(name)
+            .cloned()
+            .unwrap_or(Err(DnsError::NxDomain))
     }
 
     fn mx(&self, name: &str) -> Result<Vec<MxRecord>, DnsError> {
-        self.mx.get(name).cloned().unwrap_or(Err(DnsError::NxDomain))
+        self.mx
+            .get(name)
+            .cloned()
+            .unwrap_or(Err(DnsError::NxDomain))
     }
 
     fn tlsa(&self, name: &str) -> Result<Vec<String>, DnsError> {
@@ -153,7 +162,10 @@ fn healthy_domain_has_no_findings() {
     assert!(report.findings.is_empty(), "{:#?}", report.findings);
     assert_eq!(report.status, "ok");
     assert_eq!(report.worst(), None);
-    assert_eq!(report.sts_record.parsed.as_ref().unwrap().id, "20240101T000000");
+    assert_eq!(
+        report.sts_record.parsed.as_ref().unwrap().id,
+        "20240101T000000"
+    );
     assert_eq!(report.mx.len(), 2);
     assert_eq!(report.mx[0].host, "mx1.example.com");
     assert_eq!(report.mx[1].host, "mx2.example.com");
@@ -187,17 +199,29 @@ fn uncovered_mx_is_a_warning_in_testing_mode() {
     dns.set_mx("example.com", &[(10, "mail.example.org")]);
     let policy = "version: STSv1\nmode: testing\nmx: mx.example.com\nmax_age: 604800\n";
     let report = run(&dns, &MockHttp::ok(Some("text/plain"), policy));
-    assert_eq!(finding(&report, "mx-not-covered").severity, Severity::Warning);
+    assert_eq!(
+        finding(&report, "mx-not-covered").severity,
+        Severity::Warning
+    );
     assert_eq!(finding(&report, "mode-testing").severity, Severity::Warning);
     // Nothing is covered at all: always an error.
-    assert_eq!(finding(&report, "mx-none-covered").severity, Severity::Error);
-    assert_eq!(finding(&report, "mx-pattern-unused").severity, Severity::Info);
+    assert_eq!(
+        finding(&report, "mx-none-covered").severity,
+        Severity::Error
+    );
+    assert_eq!(
+        finding(&report, "mx-pattern-unused").severity,
+        Severity::Info
+    );
 }
 
 #[test]
 fn wildcard_does_not_cover_deeper_names_or_the_apex() {
     let mut dns = MockDns::healthy();
-    dns.set_mx("example.com", &[(10, "a.b.example.com"), (20, "example.com")]);
+    dns.set_mx(
+        "example.com",
+        &[(10, "a.b.example.com"), (20, "example.com")],
+    );
     let report = run(&dns, &good_http());
     let uncovered: Vec<&str> = report
         .findings
@@ -213,7 +237,11 @@ fn multiple_sts_records_mean_no_policy() {
     let mut dns = MockDns::healthy();
     dns.set_txt(
         "_mta-sts.example.com",
-        &["v=STSv1; id=old", "v=STSv1; id=new", "google-site-verification=abc"],
+        &[
+            "v=STSv1; id=old",
+            "v=STSv1; id=new",
+            "google-site-verification=abc",
+        ],
     );
     let report = run(&dns, &good_http());
     let f = finding(&report, "sts-txt-multiple");
@@ -238,7 +266,9 @@ fn invalid_and_wrong_case_sts_records() {
     let mut dns = MockDns::healthy();
     dns.set_txt("_mta-sts.example.com", &["v=STSv1; id=2024-01-01"]);
     let report = run(&dns, &good_http());
-    assert!(finding(&report, "sts-txt-invalid").message.contains("only letters and digits"));
+    assert!(finding(&report, "sts-txt-invalid")
+        .message
+        .contains("only letters and digits"));
 
     dns.set_txt("_mta-sts.example.com", &["v=stsv1; id=1"]);
     let report = run(&dns, &good_http());
@@ -253,10 +283,19 @@ fn domain_without_mta_sts() {
     dns.set_mx("example.com", &[(10, "mx.example.com")]);
     let http = MockHttp::error(FetchErrorKind::Dns, "dns error: no record found");
     let report = run(&dns, &http);
-    assert_eq!(finding(&report, "sts-txt-missing").severity, Severity::Error);
+    assert_eq!(
+        finding(&report, "sts-txt-missing").severity,
+        Severity::Error
+    );
     // Without a TXT record the failed fetch is expected, not a second error.
-    assert_eq!(finding(&report, "policy-fetch-failed").severity, Severity::Info);
-    assert_eq!(finding(&report, "tlsrpt-missing").severity, Severity::Warning);
+    assert_eq!(
+        finding(&report, "policy-fetch-failed").severity,
+        Severity::Info
+    );
+    assert_eq!(
+        finding(&report, "tlsrpt-missing").severity,
+        Severity::Warning
+    );
     assert_eq!(report.count(Severity::Error), 1);
     assert_eq!(report.mx[0].matched_by, None);
 }
@@ -273,8 +312,12 @@ fn lookup_failures_are_reported() {
         Err(DnsError::Failure("timeout".to_string())),
     );
     let report = run(&dns, &good_http());
-    assert!(finding(&report, "sts-txt-lookup-failed").message.contains("SERVFAIL"));
-    assert!(finding(&report, "mx-lookup-failed").message.contains("timeout"));
+    assert!(finding(&report, "sts-txt-lookup-failed")
+        .message
+        .contains("SERVFAIL"));
+    assert!(finding(&report, "mx-lookup-failed")
+        .message
+        .contains("timeout"));
     assert!(report.mx.is_empty());
 }
 
@@ -319,8 +362,13 @@ fn redirects_are_not_followed() {
 
 #[test]
 fn non_200_status() {
-    let report = run(&MockDns::healthy(), &MockHttp::status(404, Some("text/html"), "not found"));
-    assert!(finding(&report, "policy-http-status").message.contains("HTTP 404"));
+    let report = run(
+        &MockDns::healthy(),
+        &MockHttp::status(404, Some("text/html"), "not found"),
+    );
+    assert!(finding(&report, "policy-http-status")
+        .message
+        .contains("HTTP 404"));
     assert_eq!(report.policy.status, Some(404));
 }
 
@@ -332,10 +380,16 @@ fn content_type_checks() {
         (Some("application/octet-stream"), Some(Severity::Error)),
         (Some("TEXT/PLAIN"), None),
         (Some("text/plain;charset=\"US-ASCII\""), None),
-        (Some("text/plain; charset=iso-8859-1"), Some(Severity::Warning)),
+        (
+            Some("text/plain; charset=iso-8859-1"),
+            Some(Severity::Warning),
+        ),
     ];
     for (content_type, expected) in cases {
-        let report = run(&MockDns::healthy(), &MockHttp::ok(content_type, GOOD_POLICY));
+        let report = run(
+            &MockDns::healthy(),
+            &MockHttp::ok(content_type, GOOD_POLICY),
+        );
         let got = report
             .findings
             .iter()
@@ -352,7 +406,11 @@ fn policy_syntax_problems_carry_line_numbers() {
     let body = "version: STSv1\nmode: Enforce\nmx: *.example.com\n\nmax_age: 1209600\n";
     let report = run(&MockDns::healthy(), &MockHttp::ok(Some("text/plain"), body));
     let error = finding(&report, "policy-syntax");
-    assert!(error.message.starts_with("policy line 2: invalid mode"), "{}", error.message);
+    assert!(
+        error.message.starts_with("policy line 2: invalid mode"),
+        "{}",
+        error.message
+    );
     let warning = finding(&report, "policy-syntax-warning");
     assert!(warning.message.starts_with("policy line 4: blank line"));
     assert!(report.policy.policy.is_none());
@@ -366,15 +424,24 @@ fn binary_body_is_rejected() {
         response.body = vec![0xff, 0xfe, 0x00];
     }
     let report = run(&MockDns::healthy(), &http);
-    assert_eq!(finding(&report, "policy-not-text").severity, Severity::Error);
+    assert_eq!(
+        finding(&report, "policy-not-text").severity,
+        Severity::Error
+    );
 }
 
 #[test]
 fn small_max_age_and_extensions() {
     let body = "version: STSv1\nmode: enforce\nmx: *.example.com\nmax_age: 86400\nnote: hi\n";
     let report = run(&MockDns::healthy(), &MockHttp::ok(Some("text/plain"), body));
-    assert_eq!(finding(&report, "max-age-small").severity, Severity::Warning);
-    assert_eq!(finding(&report, "policy-extension").severity, Severity::Info);
+    assert_eq!(
+        finding(&report, "max-age-small").severity,
+        Severity::Warning
+    );
+    assert_eq!(
+        finding(&report, "policy-extension").severity,
+        Severity::Info
+    );
     assert_eq!(report.status, "warning");
 }
 
@@ -402,16 +469,25 @@ fn testing_mode_without_tlsrpt() {
 #[test]
 fn tlsrpt_problems() {
     let mut dns = MockDns::healthy();
-    dns.set_txt("_smtp._tls.example.com", &["v=TLSRPTv1; rua=tlsrpt@example.com"]);
+    dns.set_txt(
+        "_smtp._tls.example.com",
+        &["v=TLSRPTv1; rua=tlsrpt@example.com"],
+    );
     let report = run(&dns, &good_http());
     assert_eq!(finding(&report, "tlsrpt-invalid").severity, Severity::Error);
 
     dns.set_txt(
         "_smtp._tls.example.com",
-        &["v=TLSRPTv1; rua=mailto:a@example.com", "v=TLSRPTv1; rua=mailto:b@example.com"],
+        &[
+            "v=TLSRPTv1; rua=mailto:a@example.com",
+            "v=TLSRPTv1; rua=mailto:b@example.com",
+        ],
     );
     let report = run(&dns, &good_http());
-    assert_eq!(finding(&report, "tlsrpt-multiple").severity, Severity::Error);
+    assert_eq!(
+        finding(&report, "tlsrpt-multiple").severity,
+        Severity::Error
+    );
 }
 
 #[test]
@@ -421,6 +497,17 @@ fn null_mx() {
     let report = run(&dns, &good_http());
     assert_eq!(finding(&report, "null-mx").severity, Severity::Info);
     assert!(report.mx.is_empty());
+}
+
+#[test]
+fn null_mx_domain_without_mta_sts_is_fine() {
+    let mut dns = MockDns::default();
+    dns.set_mx("example.com", &[(0, ".")]);
+    let http = MockHttp::error(FetchErrorKind::Dns, "dns error");
+    let report = run(&dns, &http);
+    assert_eq!(report.status, "ok", "{:#?}", report.findings);
+    assert_eq!(finding(&report, "sts-txt-missing").severity, Severity::Info);
+    assert_eq!(finding(&report, "tlsrpt-missing").severity, Severity::Info);
 }
 
 #[test]
@@ -441,7 +528,11 @@ fn duplicate_mx_hosts_are_listed_once() {
     let mut dns = MockDns::healthy();
     dns.set_mx(
         "example.com",
-        &[(20, "mx1.example.com"), (10, "mx1.example.com."), (30, "mx2.example.com")],
+        &[
+            (20, "mx1.example.com"),
+            (10, "mx1.example.com."),
+            (30, "mx2.example.com"),
+        ],
     );
     let report = run(&dns, &good_http());
     let hosts: Vec<(Option<u16>, &str)> = report
@@ -449,7 +540,10 @@ fn duplicate_mx_hosts_are_listed_once() {
         .iter()
         .map(|m| (m.preference, m.host.as_str()))
         .collect();
-    assert_eq!(hosts, [(Some(10), "mx1.example.com"), (Some(30), "mx2.example.com")]);
+    assert_eq!(
+        hosts,
+        [(Some(10), "mx1.example.com"), (Some(30), "mx2.example.com")]
+    );
 }
 
 #[test]
@@ -489,7 +583,11 @@ fn smtp_failures_by_stage() {
     let body = "version: STSv1\nmode: testing\nmx: *.example.com\nmax_age: 1209600\n";
     let cases = [
         (SmtpStage::Connect, "smtp-unreachable", Severity::Warning),
-        (SmtpStage::StarttlsNotOffered, "smtp-starttls-missing", Severity::Warning),
+        (
+            SmtpStage::StarttlsNotOffered,
+            "smtp-starttls-missing",
+            Severity::Warning,
+        ),
         (SmtpStage::Handshake, "smtp-tls-failed", Severity::Warning),
     ];
     for (stage, code, severity) in cases {
@@ -526,7 +624,10 @@ fn invalid_domain_is_rejected() {
 #[test]
 fn json_and_text_output() {
     let mut dns = MockDns::healthy();
-    dns.set_mx("example.com", &[(10, "mx1.example.com"), (20, "other.example.net")]);
+    dns.set_mx(
+        "example.com",
+        &[(10, "mx1.example.com"), (20, "other.example.net")],
+    );
     let report = run(&dns, &good_http());
 
     let json: serde_json::Value = serde_json::to_value(&report).unwrap();
@@ -570,7 +671,10 @@ fn lint_policy_offline() {
     assert_eq!(report.mx.len(), 2);
     assert!(report.mx[0].matched_by.is_some());
 
-    let report = lint_policy("version: STSv1\nmode: testing\nmax_age: 60\n", &["mx.example.com"]);
+    let report = lint_policy(
+        "version: STSv1\nmode: testing\nmax_age: 60\n",
+        &["mx.example.com"],
+    );
     assert_eq!(report.status, "error");
     assert!(report.policy.is_none());
 }

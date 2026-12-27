@@ -175,7 +175,12 @@ pub fn check(domain: &str, backends: &Backends<'_>) -> Result<Report, String> {
     let mut findings = Findings(Vec::new());
 
     let sts_record = check_sts_txt(&domain, backends.dns, &mut findings);
-    let policy = check_policy(&domain, backends.http, sts_record.parsed.is_some(), &mut findings);
+    let policy = check_policy(
+        &domain,
+        backends.http,
+        sts_record.parsed.is_some(),
+        &mut findings,
+    );
     let parsed_policy = policy.policy.as_ref();
     if let Some(p) = parsed_policy {
         check_policy_values(p, &mut findings);
@@ -189,6 +194,14 @@ pub fn check(domain: &str, backends: &Backends<'_>) -> Result<Report, String> {
         );
     }
     let mut mx = check_mx(&domain, backends.dns, parsed_policy, &mut findings);
+    if findings.0.iter().any(|f| f.code == "null-mx") {
+        // A domain that accepts no mail has nothing for MTA-STS to protect.
+        for finding in &mut findings.0 {
+            if matches!(finding.code, "sts-txt-missing" | "tlsrpt-missing") {
+                finding.severity = Severity::Info;
+            }
+        }
+    }
     check_dane(backends.dns, &mut mx, &mut findings);
     if let Some(prober) = backends.smtp {
         let mode = parsed_policy.map(|p| p.mode);
@@ -304,7 +317,11 @@ fn check_policy(
                 FetchErrorKind::TooLarge => ("policy-too-large", "the policy is larger than 64 KiB".to_string()),
                 FetchErrorKind::Connect | FetchErrorKind::Other => ("policy-fetch-failed", "the request failed".to_string()),
             };
-            findings.add(failure, code, format!("cannot fetch {url}: {what}: {error}"));
+            findings.add(
+                failure,
+                code,
+                format!("cannot fetch {url}: {what}: {error}"),
+            );
             return section;
         }
     };
@@ -313,7 +330,10 @@ fn check_policy(
     section.size = Some(response.body.len());
 
     if (300..400).contains(&response.status) {
-        let target = response.location.as_deref().unwrap_or("(no Location header)");
+        let target = response
+            .location
+            .as_deref()
+            .unwrap_or("(no Location header)");
         findings.add(
             failure,
             "policy-redirect",
@@ -325,7 +345,10 @@ fn check_policy(
         findings.add(
             failure,
             "policy-http-status",
-            format!("{url} answers with HTTP {}; only 200 is accepted", response.status),
+            format!(
+                "{url} answers with HTTP {}; only 200 is accepted",
+                response.status
+            ),
         );
         return section;
     }
@@ -349,7 +372,11 @@ fn check_policy(
         findings.add(Severity::Error, "policy-syntax", format!("policy {issue}"));
     }
     for issue in &parsed.warnings {
-        findings.add(Severity::Warning, "policy-syntax-warning", format!("policy {issue}"));
+        findings.add(
+            Severity::Warning,
+            "policy-syntax-warning",
+            format!("policy {issue}"),
+        );
     }
     if parsed.line_endings == LineEndings::Mixed {
         findings.add(
@@ -397,7 +424,9 @@ fn check_content_type(content_type: Option<&str>, findings: &mut Findings) {
                     findings.add(
                         Severity::Warning,
                         "policy-charset",
-                        format!("charset {charset:?} in the Content-Type is neither utf-8 nor us-ascii"),
+                        format!(
+                            "charset {charset:?} in the Content-Type is neither utf-8 nor us-ascii"
+                        ),
                     );
                 }
             }
@@ -581,14 +610,23 @@ fn cover(
     for section in &mut sections {
         if section.matched_by.is_none() {
             let (severity, effect) = if policy.mode == Mode::Enforce {
-                (Severity::Error, "enforcing senders will refuse to deliver to it")
+                (
+                    Severity::Error,
+                    "enforcing senders will refuse to deliver to it",
+                )
             } else {
-                (Severity::Warning, "senders will report every delivery to it as a failure")
+                (
+                    Severity::Warning,
+                    "senders will report every delivery to it as a failure",
+                )
             };
             findings.add(
                 severity,
                 "mx-not-covered",
-                format!("MX {} is not matched by any mx pattern in the policy: {effect}", section.host),
+                format!(
+                    "MX {} is not matched by any mx pattern in the policy: {effect}",
+                    section.host
+                ),
             );
         }
     }
@@ -711,7 +749,11 @@ pub fn lint_policy(text: &str, mx_hosts: &[&str]) -> LintReport {
         findings.add(Severity::Error, "policy-syntax", format!("policy {issue}"));
     }
     for issue in &parsed.warnings {
-        findings.add(Severity::Warning, "policy-syntax-warning", format!("policy {issue}"));
+        findings.add(
+            Severity::Warning,
+            "policy-syntax-warning",
+            format!("policy {issue}"),
+        );
     }
     let mut mx = Vec::new();
     if let Some(policy) = &parsed.policy {

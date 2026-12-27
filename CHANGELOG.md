@@ -15,4 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Parsers for the `_mta-sts` and `_smtp._tls` (TLS-RPT, RFC 8460) TXT
   records, including `id` and `rua` URI validation.
 - `MxPattern` with RFC 8461 section 4.1 wildcard semantics.
-- CI: rustfmt, clippy, tests on Linux/macOS/Windows, MSRV 1.83, gitleaks.
+- Evaluator `check()` with DNS, HTTPS and SMTP back-ends behind the `Dns`,
+  `PolicyFetcher` and `SmtpProber` traits, and real implementations based
+  on hickory-resolver, reqwest (rustls, no redirects, 64 KiB limit) and
+  rustls STARTTLS (feature `net`).
+- Checks for MX coverage, content type, redirects, HTTP status, testing
+  mode, small `max_age`, TLS-RPT, DANE TLSA presence and STARTTLS
+  certificates, each with a stable finding code.
+- `mtasts-check` command with text and JSON output, `--smtp`, `--strict`,
+  `--resolver` and an offline `--lint-policy` mode (`lint_policy()` in the
+  library).
+- CI: rustfmt, clippy, tests on Linux/macOS/Windows, MSRV 1.83, gitleaks,
+  a build without network back-ends and a live smoke test.

@@ -1,8 +1,15 @@
 //! Check MTA-STS (RFC 8461) and SMTP TLS Reporting (RFC 8460) deployments.
 //!
-//! This crate contains strict parsers for the MTA-STS policy file and the
-//! `_mta-sts` / `_smtp._tls` TXT records, and MTA-STS `mx` pattern
-//! matching.
+//! The crate has two layers:
+//!
+//! 1. Offline parsers: [`parse_policy`] for the policy file,
+//!    [`parse_sts_record`] and [`parse_tlsrpt_record`] for the TXT records,
+//!    [`MxPattern`] for `mx` matching and [`lint_policy`] for a complete
+//!    offline review of a policy file.
+//! 2. The evaluator [`check`], which reaches DNS, HTTPS and SMTP only
+//!    through the [`Dns`], [`PolicyFetcher`] and [`SmtpProber`] traits. The
+//!    `net` feature (on by default) provides real implementations:
+//!    `HickoryDns`, `ReqwestFetcher` and `RustlsSmtpProber`.
 //!
 //! ```
 //! use mtasts_check::{parse_sts_record, MxPattern};
@@ -18,11 +25,26 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod check;
+mod dns;
 mod domain;
+mod http;
 mod policy;
 mod record;
+mod render;
+mod smtp;
 
+pub use check::{
+    check, lint_policy, Backends, Finding, LintReport, MxSection, PolicySection, Report, Severity,
+    StsTxtSection, TlsRptSection, MIN_RECOMMENDED_MAX_AGE,
+};
+#[cfg(feature = "net")]
+pub use dns::HickoryDns;
+pub use dns::{Dns, DnsError, MxRecord};
 pub use domain::{normalize_domain, MxPattern};
+#[cfg(feature = "net")]
+pub use http::ReqwestFetcher;
+pub use http::{FetchError, FetchErrorKind, HttpResponse, PolicyFetcher, MAX_POLICY_SIZE};
 pub use policy::{
     parse_policy, LineEndings, Mode, ParsedPolicy, Policy, PolicyIssue, MAX_AGE_LIMIT,
 };
@@ -30,3 +52,7 @@ pub use record::{
     has_version, has_version_wrong_case, parse_sts_record, parse_tlsrpt_record, StsRecord,
     TlsRptRecord, STS_VERSION, TLSRPT_VERSION,
 };
+pub use render::render_text;
+#[cfg(feature = "net")]
+pub use smtp::RustlsSmtpProber;
+pub use smtp::{SmtpProber, SmtpResult, SmtpStage};

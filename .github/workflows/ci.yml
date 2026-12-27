@@ -40,8 +40,10 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - name: clippy
+      - name: clippy (default features)
         run: cargo clippy --all-targets -- -D warnings
+      - name: clippy (library without network back-ends)
+        run: cargo clippy --lib --tests --no-default-features -- -D warnings
 
   test:
     name: test (${{ matrix.os }})
@@ -58,6 +60,8 @@ jobs:
         run: cargo test --all-targets
       - name: doc tests
         run: cargo test --doc
+      - name: cargo test (without network back-ends)
+        run: cargo test --no-default-features --lib --test evaluate
 
   msrv:
     name: MSRV (1.83)
@@ -87,3 +91,32 @@ jobs:
           tar -xzf gitleaks.tar.gz gitleaks
       - name: Scan history
         run: ./gitleaks git --no-banner --redact -v .
+
+  live:
+    name: live smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build
+      # Real deployments change; only require that the check completes
+      # (exit 0 or 1) and produces well-formed JSON.
+      - name: Check public domains
+        run: |
+          for domain in gmail.com outlook.com example.com; do
+            echo "== $domain"
+            status=0
+            ./target/debug/mtasts-check --json "$domain" > out.json || status=$?
+            echo "exit status: $status"
+            case "$status" in 0|1) ;; *) cat out.json; exit 1 ;; esac
+            jq -e '(.status | type == "string") and (.findings | type == "array")' out.json
+            ./target/debug/mtasts-check "$domain" || true
+          done
+      # GitHub-hosted runners usually cannot reach port 25; this exercises
+      # the SMTP code path and its "unreachable" reporting.
+      - name: SMTP probe
+        run: |
+          status=0
+          ./target/debug/mtasts-check --smtp --timeout 5 gmail.com || status=$?
+          case "$status" in 0|1) ;; *) exit 1 ;; esac

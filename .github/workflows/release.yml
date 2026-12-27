@@ -3,6 +3,8 @@ name: Release
 on:
   push:
     tags: ["v*"]
+    branches: ["wip/**"]
+    paths: [".github/workflows/release.yml"]
   pull_request:
     paths:
       - .github/workflows/release.yml

@@ -11,8 +11,46 @@ keywords = ["mta-sts", "email", "tls", "smtp", "rfc8461"]
 categories = ["command-line-utilities", "email", "network-programming"]
 exclude = [".github/"]
 
+[features]
+default = ["cli"]
+# Real DNS (hickory-resolver), HTTPS (reqwest + rustls) and SMTP STARTTLS
+# (rustls) back-ends. Without it only the parsers and the trait-based
+# evaluator are built.
+net = [
+  "dep:critical-section",
+  "dep:hickory-resolver",
+  "dep:reqwest",
+  "dep:rustls",
+  "dep:tokio",
+  "dep:webpki-roots",
+]
+# The mtasts-check binary.
+cli = ["net", "dep:clap", "dep:serde_json"]
+
+[[bin]]
+name = "mtasts-check"
+path = "src/main.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "cli"
+path = "tests/cli.rs"
+required-features = ["cli"]
+
 [dependencies]
+clap = { version = "4.5", features = ["derive"], optional = true }
+# hickory-proto uses once_cell with critical-section; link the std
+# implementation explicitly (otherwise linking fails on Windows).
+critical-section = { version = "1", features = ["std"], optional = true }
+hickory-resolver = { version = "0.25", optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"], optional = true }
+# Only the ring provider: no C/assembler toolchain beyond a C compiler is
+# needed for the static musl and Windows builds.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"], optional = true }
 serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", optional = true }
+tokio = { version = "1", features = ["rt", "net", "time"], optional = true }
+webpki-roots = { version = "1", optional = true }
 
 [dev-dependencies]
 serde_json = "1"

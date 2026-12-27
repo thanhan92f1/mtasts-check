@@ -1,0 +1,4 @@
+version: STSv1
+mode: Enforce
+mx: mail.example.com.
+max_age: 31557601

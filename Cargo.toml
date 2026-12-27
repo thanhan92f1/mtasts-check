@@ -1,0 +1,14 @@
+[package]
+name = "mtasts-check"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.83"
+license = "MIT OR Apache-2.0"
+description = "Check MTA-STS (RFC 8461) and TLS-RPT (RFC 8460) deployments: strict policy parsing, MX pattern coverage, HTTPS and SMTP STARTTLS certificate validation"
+repository = "https://github.com/thanhan92f1/mtasts-check"
+readme = "README.md"
+keywords = ["mta-sts", "email", "tls", "smtp", "rfc8461"]
+categories = ["command-line-utilities", "email", "network-programming"]
+exclude = [".github/"]
+
+[dependencies]

@@ -117,6 +117,28 @@ mtasts-check --json example.com | jq '.findings[] | select(.severity == "error")
 mtasts-check --lint-policy mta-sts.txt --mx mx1.example.com --mx mx2.example.com
 ```
 
+### Monitoring
+
+The exit status makes it easy to run the check from cron or a scheduled CI
+job and alert on failures, for example in GitHub Actions:
+
+```yaml
+on:
+  schedule:
+    - cron: "17 6 * * *"
+jobs:
+  mta-sts:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sSfL -o m.tar.gz https://github.com/thanhan92f1/mtasts-check/releases/download/v0.1.0/mtasts-check-v0.1.0-x86_64-unknown-linux-musl.tar.gz
+          tar -xzf m.tar.gz --strip-components=1
+          ./mtasts-check example.com
+```
+
+Verify the download against the release's `SHA256SUMS` if you pin it in a
+long-lived workflow.
+
 ### Exit status
 
 | Status | Meaning |

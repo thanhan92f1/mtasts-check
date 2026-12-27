@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
 ### Added
 
 - Strict MTA-STS policy parser (RFC 8461 section 3.2) that reports every
@@ -27,3 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library).
 - CI: rustfmt, clippy, tests on Linux/macOS/Windows, MSRV 1.83, gitleaks,
   a build without network back-ends and a live smoke test.
+- Release workflow building static binaries for Linux (x86_64 and aarch64
+  musl), macOS (x86_64 and arm64) and Windows (x86_64) with `SHA256SUMS`.
+
+[Unreleased]: https://github.com/thanhan92f1/mtasts-check/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/thanhan92f1/mtasts-check/releases/tag/v0.1.0

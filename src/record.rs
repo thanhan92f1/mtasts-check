@@ -194,7 +194,9 @@ fn check_report_uri(uri: &str) -> Result<(), String> {
     if let Some(address) = lower.strip_prefix("mailto:") {
         let address = address.split('?').next().unwrap_or_default();
         match address.rsplit_once('@') {
-            Some((local, domain)) if !local.is_empty() && domain.contains('.') && !domain.ends_with('.') => {
+            Some((local, domain))
+                if !local.is_empty() && domain.contains('.') && !domain.ends_with('.') =>
+            {
                 Ok(())
             }
             _ => Err(format!("report URI {uri:?} is not a valid mailto: address")),
@@ -247,16 +249,28 @@ mod tests {
             let err = parse_sts_record(&format!("v=STSv1; id={bad}")).unwrap_err();
             assert!(err.contains("only letters and digits"), "{bad}: {err}");
         }
-        assert!(parse_sts_record("v=STSv1; id=").unwrap_err().contains("empty"));
-        assert!(parse_sts_record("v=STSv1;").unwrap_err().contains("missing required field \"id\""));
-        assert!(parse_sts_record("v=STSv1; id=a; id=b").unwrap_err().contains("more than once"));
+        assert!(parse_sts_record("v=STSv1; id=")
+            .unwrap_err()
+            .contains("empty"));
+        assert!(parse_sts_record("v=STSv1;")
+            .unwrap_err()
+            .contains("missing required field \"id\""));
+        assert!(parse_sts_record("v=STSv1; id=a; id=b")
+            .unwrap_err()
+            .contains("more than once"));
     }
 
     #[test]
     fn sts_grammar_errors() {
-        assert!(parse_sts_record("v=STSv1 id=abc").unwrap_err().contains("expected ';'"));
-        assert!(parse_sts_record("v=STSv1;; id=abc").unwrap_err().contains("empty field"));
-        assert!(parse_sts_record("v=STSv1; id").unwrap_err().contains("no '='"));
+        assert!(parse_sts_record("v=STSv1 id=abc")
+            .unwrap_err()
+            .contains("expected ';'"));
+        assert!(parse_sts_record("v=STSv1;; id=abc")
+            .unwrap_err()
+            .contains("empty field"));
+        assert!(parse_sts_record("v=STSv1; id")
+            .unwrap_err()
+            .contains("no '='"));
         assert!(parse_sts_record("v=STSv2; id=abc").is_err());
         assert!(parse_sts_record("id=abc; v=STSv1").is_err());
         assert!(parse_sts_record("v=STSv1; id=abc; x=a b").is_err());
@@ -282,12 +296,12 @@ mod tests {
         // RFC 8460 section 3.
         let r = parse_tlsrpt_record("v=TLSRPTv1;rua=mailto:reports@example.com").unwrap();
         assert_eq!(r.rua, ["mailto:reports@example.com"]);
-        let r = parse_tlsrpt_record("v=TLSRPTv1; rua=https://reporting.example.com/v1/tlsrpt").unwrap();
+        let r =
+            parse_tlsrpt_record("v=TLSRPTv1; rua=https://reporting.example.com/v1/tlsrpt").unwrap();
         assert_eq!(r.rua, ["https://reporting.example.com/v1/tlsrpt"]);
-        let r = parse_tlsrpt_record(
-            "v=TLSRPTv1; rua=mailto:a@example.com, https://example.net/r ;",
-        )
-        .unwrap();
+        let r =
+            parse_tlsrpt_record("v=TLSRPTv1; rua=mailto:a@example.com, https://example.net/r ;")
+                .unwrap();
         assert_eq!(r.rua.len(), 2);
     }
 
@@ -296,13 +310,22 @@ mod tests {
         let cases = [
             ("v=TLSRPTv1;", "missing required field \"rua\""),
             ("v=TLSRPTv1; rua=", "empty report URI"),
-            ("v=TLSRPTv1; rua=reports@example.com", "must start with mailto: or https:"),
+            (
+                "v=TLSRPTv1; rua=reports@example.com",
+                "must start with mailto: or https:",
+            ),
             ("v=TLSRPTv1; rua=http://example.com/r", "only allows https:"),
             ("v=TLSRPTv1; rua=mailto:example.com", "not a valid mailto:"),
             ("v=TLSRPTv1; rua=mailto:@example.com", "not a valid mailto:"),
             ("v=TLSRPTv1; rua=https:///path", "has no host"),
-            ("v=TLSRPTv1; rua=mailto:a@example.com!10m", "contains whitespace or '!'"),
-            ("v=TLSRPTv1; rua=mailto:a@example.com; rua=mailto:b@example.com", "more than once"),
+            (
+                "v=TLSRPTv1; rua=mailto:a@example.com!10m",
+                "contains whitespace or '!'",
+            ),
+            (
+                "v=TLSRPTv1; rua=mailto:a@example.com; rua=mailto:b@example.com",
+                "more than once",
+            ),
             ("v=TLSRPTv1 rua=mailto:a@example.com", "expected ';'"),
         ];
         for (txt, expected) in cases {
@@ -313,6 +336,8 @@ mod tests {
 
     #[test]
     fn non_ascii_is_rejected() {
-        assert!(parse_sts_record("v=STSv1; id=abc; x=\u{e9}").unwrap_err().contains("non-ASCII"));
+        assert!(parse_sts_record("v=STSv1; id=abc; x=\u{e9}")
+            .unwrap_err()
+            .contains("non-ASCII"));
     }
 }

@@ -23,7 +23,9 @@ mod policy;
 mod record;
 
 pub use domain::{normalize_domain, MxPattern};
-pub use policy::{parse_policy, LineEndings, Mode, ParsedPolicy, Policy, PolicyIssue, MAX_AGE_LIMIT};
+pub use policy::{
+    parse_policy, LineEndings, Mode, ParsedPolicy, Policy, PolicyIssue, MAX_AGE_LIMIT,
+};
 pub use record::{
     has_version, has_version_wrong_case, parse_sts_record, parse_tlsrpt_record, StsRecord,
     TlsRptRecord, STS_VERSION, TLSRPT_VERSION,

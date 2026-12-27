@@ -264,21 +264,22 @@ pub fn parse_policy(text: &str) -> ParsedPolicy {
         if line.starts_with(is_wsp) {
             errors.push(issue(
                 n,
-                "starts with whitespace; field names must begin at the start of the line".to_string(),
+                "starts with whitespace; field names must begin at the start of the line"
+                    .to_string(),
             ));
             continue;
         }
         let Some((name, value)) = line.split_once(':') else {
-            errors.push(issue(
-                n,
-                format!("{line:?} is not a \"name: value\" field"),
-            ));
+            errors.push(issue(n, format!("{line:?} is not a \"name: value\" field")));
             continue;
         };
         if name.ends_with(is_wsp) {
             errors.push(issue(
                 n,
-                format!("whitespace between {:?} and ':' is not allowed", name.trim_end()),
+                format!(
+                    "whitespace between {:?} and ':' is not allowed",
+                    name.trim_end()
+                ),
             ));
             continue;
         }
@@ -364,7 +365,10 @@ pub fn parse_policy(text: &str) -> ParsedPolicy {
         errors.push(issue(0, "the policy is empty".to_string()));
     } else {
         if version.is_none() {
-            errors.push(issue(0, "missing required field \"version: STSv1\"".to_string()));
+            errors.push(issue(
+                0,
+                "missing required field \"version: STSv1\"".to_string(),
+            ));
         }
         if mode.is_none() {
             errors.push(issue(0, "missing required field \"mode\"".to_string()));
@@ -456,17 +460,22 @@ mod tests {
         assert_eq!(policy.mode, Mode::Enforce);
         assert_eq!(policy.max_age, 604_800);
         let mx: Vec<String> = policy.mx.iter().map(ToString::to_string).collect();
-        assert_eq!(mx, ["mail.example.com", "*.example.net", "backupmx.example.com"]);
+        assert_eq!(
+            mx,
+            ["mail.example.com", "*.example.net", "backupmx.example.com"]
+        );
         assert!(policy.extensions.is_empty());
     }
 
     #[test]
     fn accepts_lf_mixed_and_missing_final_newline() {
-        let lf = parse_policy("version: STSv1\nmode: testing\nmx: mx.example.com\nmax_age: 86400\n");
+        let lf =
+            parse_policy("version: STSv1\nmode: testing\nmx: mx.example.com\nmax_age: 86400\n");
         assert!(lf.policy.is_some());
         assert_eq!(lf.line_endings, LineEndings::Lf);
 
-        let mixed = parse_policy("version: STSv1\r\nmode: testing\nmx: mx.example.com\r\nmax_age: 86400");
+        let mixed =
+            parse_policy("version: STSv1\r\nmode: testing\nmx: mx.example.com\r\nmax_age: 86400");
         assert!(mixed.policy.is_some(), "{:?}", mixed.errors);
         assert_eq!(mixed.line_endings, LineEndings::Mixed);
 
@@ -476,7 +485,9 @@ mod tests {
 
     #[test]
     fn whitespace_after_colon_and_at_end_is_allowed() {
-        let parsed = parse_policy("version:STSv1\nmode:\tenforce \nmx:   mx.example.com\t\nmax_age: 604800  \n");
+        let parsed = parse_policy(
+            "version:STSv1\nmode:\tenforce \nmx:   mx.example.com\t\nmax_age: 604800  \n",
+        );
         assert!(parsed.errors.is_empty(), "{:?}", parsed.errors);
         assert!(parsed.warnings.is_empty());
     }
@@ -569,7 +580,9 @@ mod tests {
 
     #[test]
     fn invalid_first_duplicate_still_wins() {
-        let e = errors("version: STSv1\nmode: strict\nmode: enforce\nmx: mx.example.com\nmax_age: 86400\n");
+        let e = errors(
+            "version: STSv1\nmode: strict\nmode: enforce\nmx: mx.example.com\nmax_age: 86400\n",
+        );
         assert_eq!(e.len(), 1);
         assert!(e[0].starts_with("line 2: invalid mode"));
     }
@@ -607,16 +620,25 @@ mod tests {
     #[test]
     fn byte_order_mark_is_an_error() {
         let e = errors("\u{feff}version: STSv1\nmode: none\nmax_age: 1\n");
-        assert_eq!(e, ["line 1: the file starts with a UTF-8 byte order mark; save it without BOM"]);
+        assert_eq!(
+            e,
+            ["line 1: the file starts with a UTF-8 byte order mark; save it without BOM"]
+        );
     }
 
     #[test]
     fn keeps_extensions() {
-        let parsed = parse_policy("version: STSv1\nmode: none\nmax_age: 1\nfoo.bar-1: baz\nbad: a=b\n");
-        let policy = parsed.policy.expect("extensions do not invalidate the policy");
+        let parsed =
+            parse_policy("version: STSv1\nmode: none\nmax_age: 1\nfoo.bar-1: baz\nbad: a=b\n");
+        let policy = parsed
+            .policy
+            .expect("extensions do not invalidate the policy");
         assert_eq!(
             policy.extensions,
-            [("foo.bar-1".to_string(), "baz".to_string()), ("bad".to_string(), "a=b".to_string())]
+            [
+                ("foo.bar-1".to_string(), "baz".to_string()),
+                ("bad".to_string(), "a=b".to_string())
+            ]
         );
         assert_eq!(
             warnings("version: STSv1\nmode: none\nmax_age: 1\nbad: a=b\n"),
@@ -628,6 +650,8 @@ mod tests {
     fn html_error_page_is_rejected() {
         let e = errors("<!DOCTYPE html>\n<html><body>Not Found</body></html>\n");
         assert!(e.iter().any(|m| m.contains("not a \"name: value\" field")));
-        assert!(e.iter().any(|m| m.contains("missing required field \"mode\"")));
+        assert!(e
+            .iter()
+            .any(|m| m.contains("missing required field \"mode\"")));
     }
 }

@@ -50,7 +50,10 @@ fn check_label(label: &str) -> Result<(), String> {
     if label.len() > 63 {
         return Err(format!("label {label:?} is longer than 63 characters"));
     }
-    if !label.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+    if !label
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    {
         return Err(format!(
             "label {label:?} may only contain letters, digits and '-'"
         ));
@@ -157,12 +160,23 @@ mod tests {
     #[test]
     fn normalizes_case_and_trailing_dot() {
         assert_eq!(normalize_domain(" Example.COM. ").unwrap(), "example.com");
-        assert_eq!(normalize_domain("xn--bcher-kva.example").unwrap(), "xn--bcher-kva.example");
+        assert_eq!(
+            normalize_domain("xn--bcher-kva.example").unwrap(),
+            "xn--bcher-kva.example"
+        );
     }
 
     #[test]
     fn rejects_bad_domains() {
-        for bad in ["", ".", "exa mple.com", "-a.example", "a..example", "bücher.example", "a_b.example"] {
+        for bad in [
+            "",
+            ".",
+            "exa mple.com",
+            "-a.example",
+            "a..example",
+            "bücher.example",
+            "a_b.example",
+        ] {
             assert!(normalize_domain(bad).is_err(), "{bad:?} should be rejected");
         }
         let long_label = format!("{}.example", "a".repeat(64));
